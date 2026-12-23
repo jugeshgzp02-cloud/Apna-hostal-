@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "437430269418",
+    "project_id": "apna-hostal",
+    "storage_bucket": "apna-hostal.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437430269418:android:6eac58070b9b4af40cae93",
+        "android_client_info": {
+          "package_name": "com.apnahostal.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEM7kv61B7npPn5ayxjONw7ciXaGH_6nE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
