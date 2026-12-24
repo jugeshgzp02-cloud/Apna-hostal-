@@ -1,12 +1,16 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() {
-  runApp(const ApnaHostal());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const ApnaHostalApp());
 }
 
-class ApnaHostal extends StatelessWidget {
-  const ApnaHostal({super.key});
+class ApnaHostalApp extends StatelessWidget {
+  const ApnaHostalApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -14,8 +18,9 @@ class ApnaHostal extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Apna Hostal',
       theme: ThemeData(
-        colorSchemeSeed: Colors.green,
         useMaterial3: true,
+        colorSchemeSeed: Colors.green,
+        scaffoldBackgroundColor: Colors.white,
       ),
       home: const MainScreen(),
     );
@@ -30,27 +35,31 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int selected = 0;
+  int selectedIndex = 0;
 
-  final pages = const [
-    HomePage(),
-    SearchPage(),
-    AddRoomPage(),
-    ProfilePage(),
+  final List<Widget> screens = const [
+    HomeScreen(),
+    SearchScreen(),
+    AddRoomScreen(),
+    ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: pages[selected],
+      body: IndexedStack(
+        index: selectedIndex,
+        children: screens,
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
+        selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
-          setState(() => selected = index);
+          setState(() => selectedIndex = index);
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
           NavigationDestination(
@@ -58,11 +67,11 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Search',
           ),
           NavigationDestination(
-            icon: Icon(Icons.add_circle),
+            icon: Icon(Icons.add_circle_outline),
             label: 'Add Room',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person),
+            icon: Icon(Icons.person_outline),
             label: 'Profile',
           ),
         ],
@@ -71,16 +80,23 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+// HOME SCREEN
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Apna Hostal'),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
+        title: const Text(
+          'Apna Hostal',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: const [
+          Icon(Icons.location_on, color: Colors.green),
+          SizedBox(width: 15),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -95,71 +111,61 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 15),
           TextField(
             decoration: InputDecoration(
-              hintText: 'City ya hotel search',
+              hintText: 'City ya hostel search karein',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(15),
               ),
             ),
+            onSubmitted: (value) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SearchScreen(initialCity: value),
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 25),
           const Text(
             'Room Categories',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          const SizedBox(height: 15),
+          Row(
             children: [
-              category('Boys Hostel', Icons.boy),
-              category('Girls Hostel', Icons.girl),
-              category('Guest Room', Icons.hotel),
-              category('Family Room', Icons.family_restroom),
+              category(Icons.girl, 'Girls Hostel'),
+              category(Icons.hotel, 'Guest Room'),
+              category(Icons.family_restroom, 'Family Room'),
             ],
           ),
           const SizedBox(height: 25),
           const Text(
-            'Popular Rooms',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            'Available Rooms',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
-          room('Sree Hostal', 'Ahmedabad', '4500'),
-          room('Apna Hostal', 'Ghazipur', '4000'),
-          room('Students Hostel', 'Mehsana', '3500'),
+          const SizedBox(height: 12),
+          const RoomList(),
         ],
       ),
     );
   }
 
-  Widget category(String name, IconData icon) {
-    return Chip(
-      avatar: Icon(icon, color: Colors.green),
-      label: Text(name),
-      padding: const EdgeInsets.all(8),
-    );
-  }
-
-  Widget room(String name, String city, String price) {
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Colors.green,
-          child: Icon(Icons.bed, color: Colors.white),
-        ),
-        title: Text(name),
-        subtitle: Text(city),
-        trailing: Text(
-          '₹$price/mo',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.green,
+  Widget category(IconData icon, String name) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 3),
+          child: Column(
+            children: [
+              Icon(icon, size: 30, color: Colors.green),
+              const SizedBox(height: 8),
+              Text(
+                name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ],
           ),
         ),
       ),
@@ -167,69 +173,331 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class SearchPage extends StatelessWidget {
-  const SearchPage({super.key});
+// SEARCH SCREEN
+
+class SearchScreen extends StatefulWidget {
+  final String initialCity;
+
+  const SearchScreen({super.key, this.initialCity = ''});
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  late TextEditingController searchController;
+  String categoryFilter = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    searchController = TextEditingController(text: widget.initialCity);
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Search Rooms')),
-      body: const Padding(
-        padding: EdgeInsets.all(20),
-        child: TextField(
-          decoration: InputDecoration(
-            hintText: 'Enter city name',
-            prefixIcon: Icon(Icons.search),
-            border: OutlineInputBorder(),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                hintText: 'City, hostel ya room search karein',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
           ),
-        ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ['All', 'Girls Hostel', 'Guest Room', 'Family Room']
+                  .map((item) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(item),
+                          selected: categoryFilter == item,
+                          onSelected: (_) {
+                            setState(() => categoryFilter = item);
+                          },
+                        ),
+                      ))
+                  .toList(),
+            ),
+          ),
+          Expanded(
+            child: RoomList(
+              city: searchController.text,
+              category: categoryFilter,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class AddRoomPage extends StatelessWidget {
-  const AddRoomPage({super.key});
+// ROOM LIST FROM FIREBASE
+
+class RoomList extends StatelessWidget {
+  final String city;
+  final String category;
+
+  const RoomList({
+    super.key,
+    this.city = '',
+    this.category = 'All',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('rooms')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Data load nahi hua.'));
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final rooms = snapshot.data?.docs.where((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final cityName = (data['city'] ?? '').toString().toLowerCase();
+          final roomName = (data['name'] ?? '').toString().toLowerCase();
+          final type = (data['category'] ?? '').toString();
+
+          final matchesCity = city.isEmpty ||
+              cityName.contains(city.toLowerCase()) ||
+              roomName.contains(city.toLowerCase());
+
+          final matchesCategory =
+              category == 'All' || type == category;
+
+          return matchesCity && matchesCategory;
+        }).toList() ?? [];
+
+        if (rooms.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(25),
+              child: Text('Abhi koi room available nahi hai.'),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: rooms.length,
+          itemBuilder: (context, index) {
+            final data = rooms[index].data() as Map<String, dynamic>;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE8F5E9),
+                  child: Icon(Icons.hotel, color: Colors.green),
+                ),
+                title: Text(
+                  data['name'] ?? 'Hostel',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '${data['city'] ?? ''} • ${data['category'] ?? ''}\n'
+                  'Contact: ${data['phone'] ?? ''}',
+                ),
+                isThreeLine: true,
+                trailing: Text(
+                  '₹${data['rent'] ?? 0}/mo',
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ADD ROOM SCREEN
+
+class AddRoomScreen extends StatefulWidget {
+  const AddRoomScreen({super.key});
+
+  @override
+  State<AddRoomScreen> createState() => _AddRoomScreenState();
+}
+
+class _AddRoomScreenState extends State<AddRoomScreen> {
+  final nameController = TextEditingController();
+  final cityController = TextEditingController();
+  final rentController = TextEditingController();
+  final phoneController = TextEditingController();
+
+  String category = 'Boys Hostel';
+  bool loading = false;
+
+  Future<void> saveRoom() async {
+    if (nameController.text.trim().isEmpty ||
+        cityController.text.trim().isEmpty ||
+        rentController.text.trim().isEmpty ||
+        phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sabhi details bharein')),
+      );
+      return;
+    }
+
+    if (phoneController.text.trim().length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('10 digit mobile number dalein')),
+      );
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await FirebaseFirestore.instance.collection('rooms').add({
+        'name': nameController.text.trim(),
+        'city': cityController.text.trim(),
+        'rent': int.parse(rentController.text.trim()),
+        'phone': phoneController.text.trim(),
+        'category': category,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      nameController.clear();
+      cityController.clear();
+      rentController.clear();
+      phoneController.clear();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Room successfully add ho gaya!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    cityController.dispose();
+    rentController.dispose();
+    phoneController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Add Your Room')),
-      body: const Padding(
-        padding: EdgeInsets.all(20),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            TextField(
-              decoration: InputDecoration(
-                labelText: 'Hostel / Room Name',
+            const Icon(Icons.add_home_work,
+                size: 65, color: Colors.green),
+            const SizedBox(height: 20),
+            input(nameController, 'Hostel / Room Name'),
+            input(cityController, 'City'),
+            input(rentController, 'Monthly Rent ₹',
+                type: TextInputType.number),
+            input(phoneController, 'Contact Number',
+                type: TextInputType.phone),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: category,
+              decoration: const InputDecoration(
+                labelText: 'Room Category',
+                border: OutlineInputBorder(),
               ),
+              items: [
+                'Boys Hostel',
+                'Girls Hostel',
+                'Guest Room',
+                'Family Room',
+              ].map((value) {
+                return DropdownMenuItem(
+                  value: value,
+                  child: Text(value),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => category = value);
+              },
             ),
-            TextField(
-              decoration: InputDecoration(
-                labelText: 'City',
+            const SizedBox(height: 25),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: loading ? null : saveRoom,
+                child: loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Submit Room'),
               ),
-            ),
-            TextField(
-              decoration: InputDecoration(
-                labelText: 'Monthly Rent ₹',
-              ),
-              keyboardType: TextInputType.number,
-            ),
-            TextField(
-              decoration: InputDecoration(
-                labelText: 'Contact Number',
-              ),
-              keyboardType: TextInputType.phone,
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget input(
+    TextEditingController controller,
+    String hint, {
+    TextInputType type = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: TextField(
+        controller: controller,
+        keyboardType: type,
+        decoration: InputDecoration(
+          labelText: hint,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
 }
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+// PROFILE SCREEN
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -239,9 +507,20 @@ class ProfilePage extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.account_circle,
-                size: 90, color: Colors.green),
-            Text('Welcome to Apna Hostal'),
+            CircleAvatar(
+              radius: 45,
+              child: Icon(Icons.person, size: 55),
+            ),
+            SizedBox(height: 15),
+            Text(
+              'Apna Hostal User',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 10),
+            Text('Room Search and Hostel Booking'),
           ],
         ),
       ),
